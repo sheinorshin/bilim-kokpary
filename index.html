@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Білім көкпары</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Onest:wght@400;500;600;700&family=Hurricane&display=swap" rel="stylesheet">
+<style>
+/* VOICE  game show for a history class: lively, confident, not childish
+   IDEA   looking up through the shanyrak of a yurt; the yurt crown is the timer, its rays burn down
+   PICTURE the shanyrak sun on the lobby, the shanyrak countdown on every question
+   COLOUR flag sky over deep turquoise night, sun gold for answers, coral for urgency and team 2
+   TYPE   Montserrat for titles and numbers (full Kazakh Cyrillic), Onest for questions and quotes
+   LAYOUT timer column left, question and answer right; stacks under 760px */
+:root{color-scheme:dark;--bg:#04394e;--bg2:#021e2b;--sky:#3fcbee;--gold:#ffc83d;--gold2:#c98d00;--coral:#ff7354;--ink:#f3fbfe;--muted:#a6cedc;--panel:rgba(255,255,255,.07);--line:rgba(255,255,255,.16);--dark:#1d1500}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 90% at 50% -10%,#0b6a8c 0%,#04394e 45%,#021e2b 100%) fixed,#032a3a;color:var(--ink);font:17px/1.45 'Onest',system-ui,'Segoe UI',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.blob{position:absolute;width:70vmax;height:70vmax;border-radius:50%;will-change:transform}
+.b1{top:-30vmax;left:-25vmax;background:radial-gradient(closest-side,rgba(63,203,238,.30),transparent 72%);animation:d1 28s ease-in-out infinite alternate}
+.b2{bottom:-35vmax;right:-28vmax;background:radial-gradient(closest-side,rgba(255,200,61,.16),transparent 72%);animation:d2 34s ease-in-out infinite alternate}
+.b3{top:30%;left:35%;width:50vmax;height:50vmax;background:radial-gradient(closest-side,rgba(255,115,84,.09),transparent 70%);animation:d3 40s ease-in-out infinite alternate}
+.bgshan{position:absolute;width:120vmin;height:120vmin;right:-38vmin;bottom:-46vmin;color:rgba(255,255,255,.045);animation:spin 220s linear infinite}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#amb{z-index:1}#fx{z-index:60}
+#app{position:fixed;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#app>.top{grid-row:1}#stage{grid-row:2;position:relative;overflow:auto;overflow-x:hidden}#app>.ctrl{grid-row:3}
+.screen{min-height:100%;animation:scrIn .6s cubic-bezier(.2,.9,.3,1) both}
+.screen.in-f{animation:inF .6s cubic-bezier(.2,.9,.3,1) both}
+.screen.in-b{animation:inB .6s cubic-bezier(.2,.9,.3,1) both}
+.screen.out{position:absolute;inset:0;pointer-events:none;animation:scrOut .3s ease-in both}
+.screen.out-f{animation:outF .3s ease-in both}
+.screen.out-b{animation:outB .3s ease-in both}
+
+/* bars */
+.top{display:flex;align-items:center;gap:12px;padding:14px max(16px,2.4vw);animation:barDown .5s cubic-bezier(.2,.9,.3,1) both}
+.ctrl{display:flex;align-items:center;gap:10px;padding:12px max(16px,2.4vw) 18px;animation:barUp .5s cubic-bezier(.2,.9,.3,1) both}
+body[data-view=home] .top,body[data-view=home] .ctrl,body[data-view=splash] .top,body[data-view=splash] .ctrl{display:none}
+body[data-view=final] .rchip,body[data-view=final] .dots,body[data-view=final] .count{visibility:hidden}
+.rchip{display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:600 15px 'Montserrat',sans-serif;white-space:nowrap}
+.rchip svg{width:34px;height:34px;padding:6px;border-radius:50%;background:rgba(255,200,61,.14);color:var(--gold);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.dots{flex:1;display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .3s,transform .3s,box-shadow .3s}
+.dot.done{background:var(--sky)}
+.dot.cur{background:var(--gold);transform:scale(1.35);box-shadow:0 0 0 4px rgba(255,200,61,.22)}
+.count{display:none;flex:1;font-weight:600;color:var(--muted);white-space:nowrap}
+.scores{display:flex;gap:8px}
+.score{display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);transition:border-color .3s,box-shadow .3s}
+.score .sn{font-size:14px;color:var(--muted);padding:0 2px 0 6px;white-space:nowrap}
+.score{padding:4px 6px}.score b{font:800 22px 'Montserrat',sans-serif;min-width:1.6em;text-align:center;display:inline-block}
+.score.t0 b{color:var(--sky)}.score.t1 b{color:var(--coral)}
+.score.t0.active{border-color:var(--sky);box-shadow:0 0 0 3px rgba(63,203,238,.22)}
+.score.t1.active{border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,115,84,.22)}
+.sbtn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.1);font-size:19px;line-height:1;cursor:pointer;transition:background .2s,transform .15s}
+.sbtn:hover{background:rgba(255,255,255,.2)}.sbtn:active{transform:scale(.88)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;white-space:nowrap;transition:background .2s,transform .15s}
+.pill:hover{background:rgba(255,255,255,.13)}.pill:active{transform:scale(.95)}
+.pill svg,.btn svg{width:22px;height:22px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:54px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:16px;cursor:pointer;white-space:nowrap;transition:background .2s,transform .15s,box-shadow .15s,opacity .2s}
+.btn:hover{background:rgba(255,255,255,.13);transform:translateY(-2px)}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35;pointer-events:none}
+.btn.primary{background:var(--gold);color:var(--dark);border-color:transparent;font-weight:700;padding:0 26px;box-shadow:0 6px 0 var(--gold2)}
+.btn.primary:hover{background:#ffd364;transform:translateY(-2px);box-shadow:0 8px 0 var(--gold2)}
+.btn.primary:active{transform:translateY(5px);box-shadow:0 1px 0 var(--gold2)}
+.btn.xl{height:66px;font-size:19px;padding:0 36px;border-radius:18px}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.sp{flex:1}
+#nlbl{display:inline-block}#nlbl.flip{animation:flip .4s cubic-bezier(.2,1.4,.4,1)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* home */
+.home{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 max(16px,4vw) 14px}
+.sun{position:relative;width:min(34vmin,330px);aspect-ratio:1/.72;flex:none}
+.sun svg{position:absolute;left:0;top:-34.7%;width:100%;height:138.9%;overflow:visible;animation:sunIn 1.4s cubic-bezier(.2,.9,.3,1) both}
+.sun .rays{fill:var(--gold);transform-box:fill-box;transform-origin:center;animation:spin 90s linear infinite}
+.sun .sh{color:var(--gold);transform-box:fill-box;transform-origin:center;animation:spin 50s linear infinite reverse}
+.title{font:900 clamp(30px,5.4vw,92px)/1.04 'Montserrat',sans-serif;letter-spacing:-.02em;margin:1vh 0 .25em;text-wrap:balance;perspective:900px}
+.wd{display:inline-block;white-space:nowrap}
+.ch{display:inline-block}
+.title .ch{animation:charIn .9s cubic-bezier(.2,1.2,.3,1) backwards var(--d),glint 7s ease-in-out infinite calc(var(--d) + 2.2s)}
+.sub{margin:0;font-size:clamp(16px,1.7vw,22px);color:var(--muted);animation:fadeUp .7s backwards 1.1s}
+.rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1040px,100%);margin:clamp(14px,2.8vh,30px) 0}
+.rcard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:16px 18px;border-radius:20px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:transform .25s cubic-bezier(.2,1.4,.4,1),background .2s,border-color .2s;animation:cardUp .7s cubic-bezier(.2,1.2,.3,1) backwards var(--d)}
+.rcard:hover{transform:translateY(-6px);background:rgba(255,255,255,.12);border-color:rgba(255,200,61,.55)}
+.rcard svg{grid-row:span 2;width:48px;height:48px;color:var(--gold);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;animation:bob 4s ease-in-out infinite var(--f)}
+.rcard b{font:600 16px/1.25 'Montserrat',sans-serif}
+.rcard span{font-size:14px;color:var(--muted)}
+.hrow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px 18px}
+.pulse{position:relative;animation:popIn .7s cubic-bezier(.2,1.6,.4,1) backwards 1.25s}
+.pulse::after{content:'';position:absolute;inset:-4px;border-radius:22px;border:2px solid var(--gold);pointer-events:none;animation:ring 2.2s ease-out infinite 2.4s;opacity:0}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:16px 0 0;font-size:14px;color:var(--muted);animation:fadeUp .7s backwards 1.5s}
+kbd{display:inline-block;padding:1px 8px;margin-right:4px;border-radius:6px;border:1px solid var(--line);border-bottom-width:3px;font:600 13px 'Onest',sans-serif;color:var(--ink)}
+.sig{margin-top:auto;padding-top:20px;text-align:center;font-size:13px;color:var(--muted);line-height:1.3;animation:fadeUp .8s backwards 1.7s}
+.sig .nm{font:400 34px/1 'Hurricane',cursive;color:var(--gold);margin:2px 0}
+.sig a{color:var(--muted)}
+
+/* splash */
+.splash{height:100%;display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}
+.splash .rays{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;background:repeating-conic-gradient(rgba(255,200,61,.16) 0 5deg,transparent 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 68%);mask:radial-gradient(closest-side,#000 10%,transparent 68%);animation:spin 16s linear infinite,fadeIn .6s both}
+.splash h1{position:relative;margin:0;font:900 clamp(54px,12vw,190px)/1 'Montserrat',sans-serif;color:var(--gold);letter-spacing:-.03em;text-shadow:0 0 60px rgba(255,200,61,.45)}
+.splash .ch{animation:spl .8s cubic-bezier(.2,1.6,.4,1) backwards var(--d)}
+
+/* intro */
+.intro{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,22px);text-align:center;padding:3vh 16px}
+.badge{position:relative;width:clamp(96px,15vmin,150px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,rgba(255,200,61,.2),rgba(255,200,61,.03) 70%);animation:popIn .7s cubic-bezier(.2,1.6,.4,1) backwards}
+.badge .ring{position:absolute;inset:0;border-radius:50%;border:2px dashed rgba(255,200,61,.55);animation:spin 16s linear infinite}
+.badge .r2{inset:-12px;border:1.5px solid rgba(255,200,61,.35);animation:pulseR 2.4s ease-out infinite .8s}
+.intro .ico{width:58%;height:auto;color:var(--gold);fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.draw path,.draw circle,.draw rect{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.3s cubic-bezier(.6,0,.3,1) forwards}
+.inum{padding:6px 16px;border-radius:999px;border:1px solid rgba(63,203,238,.45);color:var(--sky);font-weight:600;font-size:clamp(14px,1.4vw,18px);animation:fadeUp .5s backwards .3s}
+.itl{position:relative;display:inline-block;margin:0;font:900 clamp(38px,8vw,124px)/1.05 'Montserrat',sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.itl{perspective:900px}
+.fx-qa .ch{animation:dropIn .75s cubic-bezier(.3,1.6,.5,1) backwards var(--d)}
+.fx-person .ch{animation:focusIn .9s cubic-bezier(.2,.8,.3,1) backwards var(--d)}
+.fx-quote .ch{animation:typeIn .01s steps(1) backwards var(--d)}
+.fx-quote::after{content:'';display:inline-block;width:.07em;height:.82em;margin-left:.06em;vertical-align:-.04em;background:var(--gold);opacity:0;animation:caretB 1s linear infinite var(--t)}
+.fx-chrono .ch{animation:slideL .6s cubic-bezier(.2,1.2,.3,1) backwards var(--d)}
+.fx-cipher .ch{animation:spinIn .8s cubic-bezier(.2,1.3,.3,1) backwards var(--d)}
+.fx-riddle .ch{animation:flipIn .8s cubic-bezier(.2,1.3,.3,1) backwards var(--d)}
+.orn{width:min(600px,86vw);height:auto;fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linecap:round}
+.orn path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ease forwards}
+.orn .c{animation-delay:1.1s}.orn .s{animation-delay:1.5s;animation-duration:1.4s}
+.meta{margin:0;color:var(--muted);font-size:clamp(15px,1.6vw,21px);animation:fadeUp .6s backwards 1.8s}
+
+/* item */
+.item{display:grid;grid-template-columns:minmax(0,clamp(170px,24vw,360px)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"tbox head" "tbox body";gap:clamp(10px,2vh,22px) clamp(18px,3vw,52px);padding:.5vh max(16px,3vw) 2vh}
+.tbox{grid-area:tbox;align-self:center;animation:tIn .9s cubic-bezier(.2,1.3,.3,1) both}
+.timer{width:min(100%,56vh);aspect-ratio:1;margin:auto}
+.timer svg{width:100%;height:100%;overflow:visible}
+.ray{stroke:var(--gold);stroke-width:3.4;stroke-linecap:round;transition:stroke .35s}
+.ray{animation:sweepR 2s linear infinite;animation-delay:calc(var(--k) * 50ms - 2s)}
+.ring{stroke-dasharray:.2 .8!important;transform-box:fill-box;transform-origin:center;animation:spin 1.6s linear infinite}
+.done .ring{stroke-dasharray:1 0!important;animation:none}
+.hand{transform-box:fill-box;transform-origin:center;animation:spin 12s steps(12) infinite}
+.hand line{stroke:#fff;stroke-width:3.4;stroke-linecap:round}
+.hand .hub{fill:var(--gold)}
+.hand .bb{fill:none;stroke:none}
+.disc{transform-box:fill-box;transform-origin:center;animation:beat 1s ease-in-out infinite}
+.done .hand{opacity:0;transition:opacity .2s}
+.done .disc{animation:none}
+.ring-bg{fill:none;stroke:rgba(255,255,255,.1);stroke-width:5}
+.ring{fill:none;stroke:var(--sky);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;transition:stroke .35s}
+.tsh{color:rgba(255,255,255,.9);transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
+.disc{fill:var(--bg2);stroke:rgba(255,255,255,.18);stroke-width:1.5}
+.num{font:800 25px 'Montserrat',sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;transform-box:fill-box;transform-origin:center}
+.num.pop{animation:nPop .5s cubic-bezier(.2,1.8,.4,1)}
+.chk{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.flash{fill:none;stroke:var(--gold);stroke-width:4;opacity:0;transform-box:fill-box;transform-origin:center}
+.hurry .ray:not(.off),.hurry .ring{stroke:var(--coral)}
+.hurry .num{fill:var(--coral)}
+.hurry svg{animation:beat 1s ease-in-out infinite}
+.paused .num{animation:blink 1s steps(2,start) infinite}
+.done .ray{stroke:var(--gold);animation:rayOn .6s backwards calc(var(--k) * 12ms)}
+.done .ring{stroke:var(--gold)}
+.done .num{opacity:0}
+.done .chk{animation:draw .45s .15s ease forwards}
+.done .flash{animation:flash .9s ease-out}
+.done .tsh{animation:spinOnce 1.1s cubic-bezier(.3,1.3,.4,1)}
+.ihead{grid-area:head;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:.5vh;animation:fadeUp .5s backwards .1s}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 15px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:15px;white-space:nowrap}
+.chip i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.chip.t0{color:var(--sky);border-color:rgba(63,203,238,.45)}
+.chip.t1{color:var(--coral);border-color:rgba(255,115,84,.45)}
+.prompt{font:700 clamp(18px,2vw,28px)/1.2 'Montserrat',sans-serif;color:var(--muted)}
+.body{grid-area:body;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2.6vh,28px);perspective:1400px;padding-bottom:1vh}
+.qcard{position:relative;padding:clamp(22px,3vw,46px) clamp(22px,3.2vw,52px);border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid var(--line);transform-origin:50% 100%;animation:cardIn .9s cubic-bezier(.2,1.2,.3,1) both .1s}
+.qno{position:absolute;top:-16px;left:-12px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--dark);font:800 19px 'Montserrat',sans-serif;animation:popIn .6s cubic-bezier(.2,1.8,.4,1) both .5s}
+.qtext,.quote p{margin:0;font-weight:600;line-height:1.24;text-wrap:balance}
+.s1{font-size:clamp(24px,min(3.8vw,6.6vh),62px)}
+.s2{font-size:clamp(21px,min(3vw,5.4vh),48px)}
+.s3{font-size:clamp(18px,min(2.3vw,4.2vh),36px)}
+.s4{font-size:clamp(16px,min(1.75vw,3.3vh),27px);line-height:1.34}
+.w{display:inline-block;animation:wIn .55s cubic-bezier(.2,.8,.3,1) backwards calc(var(--d) + 300ms)}
+.t{animation:tType .22s ease backwards calc(var(--d) + 450ms)}
+
+/* answer slot */
+.ans{position:relative;display:flex;align-items:center;min-height:clamp(84px,14vh,150px);padding:16px clamp(18px,2.4vw,34px);border-radius:24px;border:2px dashed rgba(255,255,255,.22);animation:fadeUp .5s backwards .4s;transition:border-color .2s}
+.ans::before{content:'';position:absolute;inset:-2px;border-radius:24px;background:var(--gold);opacity:0}
+.slot{position:relative;display:flex;align-items:center;gap:18px;width:100%;overflow:hidden;color:var(--muted);font-weight:600;font-size:clamp(15px,1.5vw,19px)}
+.slot b{font:800 clamp(34px,4vw,58px)/1 'Montserrat',sans-serif;color:rgba(255,255,255,.35);animation:qPulse 1.6s ease-in-out infinite}
+.slot::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.13) 50%,transparent 70%);transform:translateX(-100%);animation:sweep 2.4s ease-in-out infinite}
+.aval{display:none;position:relative;z-index:1;width:100%}
+.ans.show{border-color:transparent;color:var(--dark)}
+.ans.show::before{opacity:1;animation:fillC .75s cubic-bezier(.6,0,.2,1) both}
+.ans.show .slot{display:none}.ans.show .aval{display:block}
+.lab{font-size:14px;font-weight:700;color:rgba(29,21,0,.62);margin-bottom:2px;animation:fadeIn .4s backwards .3s}
+.atext{font:700 clamp(20px,2.5vw,38px)/1.16 'Montserrat',sans-serif;letter-spacing:-.01em;text-wrap:balance}
+.a1{font-size:clamp(26px,min(3.5vw,6.2vh),56px)}
+.a2{font-size:clamp(21px,min(2.5vw,4.6vh),38px)}
+.a3{font-size:clamp(17px,min(1.8vw,3.4vh),28px);line-height:1.25}
+.aw{display:inline-block;animation:aPop .55s cubic-bezier(.2,1.6,.4,1) backwards calc(var(--d) + 330ms)}
+.anote{margin-top:6px;font-size:clamp(15px,1.4vw,19px);font-weight:500;color:rgba(29,21,0,.75);animation:fadeIn .5s backwards .8s}
+.ans.empty.show::before{background:rgba(255,255,255,.12)}
+.ans.empty.show{color:var(--muted)}
+.ans.empty .lab,.ans.empty .anote{color:var(--muted)}
+.ans.empty .atext{font:600 clamp(17px,1.7vw,24px) 'Onest',sans-serif}
+.ans.band{align-self:center;width:min(100%,660px);text-align:center;justify-content:center;min-height:clamp(70px,11vh,112px)}
+.ans.band .slot{justify-content:center}
+.ans.band.show::before{animation-name:fillB}
+.ans.author.show::before{animation-name:fillW}
+.ans.scroll.show::before{animation-name:fillS}
+.rod{position:absolute;left:-10px;right:-10px;height:14px;border-radius:7px;background:linear-gradient(#ffe189,#e2a90c 60%,#9b6a00);z-index:2;opacity:0;pointer-events:none}
+.ans.scroll.show .rod{opacity:1}
+.ans.scroll.show .rod.a{top:-8px}
+.ans.scroll.show .rod.b{animation:rod .75s cubic-bezier(.6,0,.2,1) both}
+.instant *,.instant::before,.instant .rod{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}
+
+/* chronology */
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+.ev{position:relative;display:flex;flex-direction:column;gap:10px;min-height:clamp(140px,24vh,220px);padding:16px 16px 14px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--line);animation:evIn .7s cubic-bezier(.2,1.3,.3,1) backwards var(--d);transition:background .4s,border-color .4s}
+.lt{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--sky);color:var(--dark);font:900 20px 'Montserrat',sans-serif}
+.et{font-weight:600;font-size:clamp(15px,min(1.5vw,2.8vh),22px);line-height:1.25;text-wrap:balance}
+.yr{margin-top:auto;font:900 clamp(22px,2.4vw,36px)/1 'Montserrat',sans-serif;color:var(--gold);opacity:0;transform:translateY(10px);transition:opacity .4s var(--td),transform .5s cubic-bezier(.2,1.6,.4,1) var(--td)}
+.pos{position:absolute;top:-13px;right:-10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--dark);font:900 18px 'Montserrat',sans-serif;transform:scale(0);transition:transform .45s cubic-bezier(.2,1.8,.4,1) var(--td)}
+.solved .ev{background:linear-gradient(160deg,rgba(255,200,61,.16),rgba(255,200,61,.04));border-color:rgba(255,200,61,.45)}
+.solved .yr{opacity:1;transform:none}
+.solved .pos{transform:scale(1)}
+/* cipher */
+.cwrap{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,24px);text-align:center}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,.8vw,12px)}
+.tile{width:clamp(46px,6vw,92px);aspect-ratio:.82;display:grid;place-items:center;border-radius:16px;border:2px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.05));font:900 clamp(26px,4vw,58px)/1 'Montserrat',sans-serif;animation:tileIn .7s cubic-bezier(.2,1.4,.3,1) backwards var(--d);transition:background .35s var(--td),color .35s var(--td),border-color .35s var(--td),width .4s}
+.tiles.long{gap:clamp(4px,.6vw,9px)}
+.tiles.long .tile{width:clamp(34px,4.1vw,62px);border-radius:12px;font-size:clamp(19px,2.8vw,40px)}
+.tile.gap{width:0;border:0;background:none;animation:none}
+.solved .tile{background:var(--gold);color:var(--dark);border-color:var(--gold2)}
+.solved .tile.gap{width:clamp(14px,2.2vw,34px);background:none}
+.cnt{margin:0;font:700 clamp(15px,1.5vw,20px) 'Montserrat',sans-serif;color:var(--sky)}
+.hint{margin:0;max-width:760px;padding:14px 22px;border-radius:18px;background:var(--panel);border:1px solid var(--line);font-size:clamp(16px,1.6vw,22px);color:var(--ink)}
+.hint b{color:var(--gold)}
+@media (max-width:760px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* entrance variety per question */
+.v1 .qcard,.v1 .quote,.v1 .photo{animation-name:zoomIn}
+.v2 .qcard,.v2 .quote,.v2 .photo{animation-name:slideSkew}
+.v3 .qcard,.v3 .quote,.v3 .photo{animation-name:flipDown;transform-origin:50% 0}
+.v1 .tbox{animation-name:popIn}
+.v2 .tbox{animation-name:fromL}
+/* person */
+.pwrap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,2.4vh,24px)}
+.photo{position:relative;margin:0;padding:7px;border-radius:24px;background:linear-gradient(145deg,#ffe08a,var(--gold) 40%,var(--gold2));animation:photoIn .9s cubic-bezier(.2,1.25,.3,1) both .1s}
+.photo img{display:block;width:auto;height:auto;max-width:min(100%,620px);max-height:min(46vh,500px);border-radius:18px;background:#0b1820}
+.pq{position:absolute;inset:7px;display:grid;place-items:center;font:800 clamp(64px,10vw,150px)/1 'Montserrat',sans-serif;color:#fff;text-shadow:0 6px 40px rgba(0,0,0,.45);pointer-events:none}
+.photo.clear{animation:ringOut 1s ease-out}
+.photo img{filter:blur(22px) grayscale(1) brightness(.55);animation:unblur 8s cubic-bezier(.3,0,.4,1) .7s forwards}
+.pq{animation:fadeQ 6s ease .7s forwards}
+.photo.clear img{animation:none;filter:none;transition:filter .6s ease}
+.photo.clear .pq{opacity:0!important;transform:scale(1.8);transition:opacity .4s,transform .5s}
+
+/* quote */
+.quote{position:relative;margin:0;padding:clamp(26px,3.2vw,50px) clamp(30px,4.4vw,72px);border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));border:1px solid var(--line);animation:cardIn .9s cubic-bezier(.2,1.2,.3,1) both .1s}
+.qm{position:absolute;font:900 clamp(34px,3.4vw,54px)/1 'Montserrat',sans-serif;color:var(--gold);padding:0 .12em;border-radius:12px;background:#0b4660}
+.qm.l{top:-.5em;left:.6em;animation:qmL .7s cubic-bezier(.2,1.5,.4,1) backwards .35s}
+.qe{color:var(--gold);font-weight:800;margin-left:.06em}
+.rname{font:700 clamp(19px,2.1vw,30px)/1.2 'Montserrat',sans-serif;color:var(--gold)}
+
+/* judge */
+.judge{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,30px);padding:2vh max(16px,4vw);text-align:center}
+.jq{margin:0;font:900 clamp(30px,4.8vw,70px)/1.06 'Montserrat',sans-serif;letter-spacing:-.02em;perspective:900px}
+.jq .ch{animation:charIn .8s cubic-bezier(.2,1.2,.3,1) backwards var(--d)}
+.jans{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;max-width:min(900px,100%);padding:10px 22px;border-radius:22px;background:rgba(255,200,61,.13);border:1px solid rgba(255,200,61,.4);font-size:clamp(15px,1.6vw,21px);animation:fadeUp .5s backwards .3s}
+.jans span{color:var(--muted)}.jans b{color:var(--gold)}
+.teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,3vw,44px);width:min(920px,100%)}
+.tm{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:clamp(18px,3.4vh,38px) 16px;border-radius:30px;border:3px solid var(--line);background:var(--panel);cursor:pointer;transition:transform .3s cubic-bezier(.2,1.5,.4,1),background .25s,border-color .25s,box-shadow .25s;animation:cardUp .7s cubic-bezier(.2,1.2,.3,1) backwards var(--d)}
+.tm:hover{transform:translateY(-5px);background:rgba(255,255,255,.11)}
+.tm:active{transform:scale(.97)}
+.tm.t0{--c:var(--sky)}.tm.t1{--c:var(--coral)}
+.tm.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 16%,transparent);transform:translateY(-6px)}
+.mk{width:clamp(54px,7vh,72px);height:clamp(54px,7vh,72px);border-radius:50%;border:3px dashed rgba(255,255,255,.3);display:grid;place-items:center;margin-bottom:6px;transition:background .25s,border-color .25s}
+.mk svg{width:64%;height:64%;fill:none;stroke:var(--dark);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+.tm.on .mk{border:3px solid var(--c);background:var(--c);animation:popIn .45s cubic-bezier(.2,1.8,.4,1)}
+.tm.on .mk svg{animation:draw .35s .12s ease forwards}
+.tn{font:800 clamp(22px,2.6vw,36px)/1.1 'Montserrat',sans-serif}
+.tp{font:900 clamp(48px,8vh,104px)/1 'Montserrat',sans-serif;color:var(--c)}
+.tl{font-size:15px;color:var(--muted)}
+.plus{position:absolute;top:14px;right:20px;font:900 clamp(22px,2.4vw,32px) 'Montserrat',sans-serif;color:var(--c);opacity:0}
+.tm.on .plus{animation:plusUp .6s cubic-bezier(.2,1.5,.4,1) forwards}
+.jhint{font-size:14px;color:var(--muted)}
+
+.tm.t0{animation-name:fromL}.tm.t1{animation-name:fromR}
+/* final */
+.final{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.2vh,24px);text-align:center;padding:2vh 16px 14px}
+.final h1{margin:0;font:800 clamp(32px,5.6vw,84px)/1.05 'Montserrat',sans-serif;letter-spacing:-.02em;perspective:900px}
+.final h1 .ch{animation:charIn .9s cubic-bezier(.2,1.2,.3,1) backwards var(--d)}
+.podium{flex:none;display:flex;align-items:flex-end;gap:clamp(24px,7vw,110px);height:min(36vh,360px)}
+.col{height:100%;width:clamp(110px,15vw,200px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.col .val{flex:none;font:800 clamp(30px,4.4vw,60px)/1.1 'Montserrat',sans-serif}
+.col.t0 .val{color:var(--sky)}.col.t1 .val{color:var(--coral)}
+.bar{flex:none;width:100%;height:calc((100% - 160px) * var(--h));min-height:10px;border-radius:18px 18px 6px 6px;transform-origin:bottom;animation:barGrow 1.3s cubic-bezier(.2,1,.3,1) backwards .35s}
+.col.t0 .bar{background:linear-gradient(var(--sky),#1585a6)}
+.col.t1 .bar{background:linear-gradient(var(--coral),#c4442a)}
+.col .lab2{flex:none;margin-top:10px;font-weight:700;font-size:18px}
+.crown{flex:none;width:44px;height:44px;color:var(--gold);margin-bottom:6px;animation:bob 1.8s ease-in-out infinite,popIn .7s cubic-bezier(.2,1.6,.4,1) backwards 1.5s}
+.col:not(.win) .crown{visibility:hidden}
+.wtext{margin:0;font:700 clamp(20px,2.4vw,34px) 'Montserrat',sans-serif;color:var(--gold);animation:popIn .7s cubic-bezier(.2,1.6,.4,1) backwards 1.6s}
+.final .sig{margin-top:8px}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinOnce{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes d1{to{transform:translate(18vmax,14vmax) scale(1.15)}}
+@keyframes d2{to{transform:translate(-16vmax,-12vmax) scale(1.2)}}
+@keyframes d3{to{transform:translate(-22vmax,10vmax) scale(.8)}}
+@keyframes scrIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+@keyframes inF{from{opacity:0;transform:translateX(80px)}}
+@keyframes inB{from{opacity:0;transform:translateX(-80px)}}
+@keyframes outF{to{opacity:0;transform:translateX(-80px)}}
+@keyframes outB{to{opacity:0;transform:translateX(80px)}}
+@keyframes scrOut{to{opacity:0;transform:scale(1.03)}}
+@keyframes barDown{from{opacity:0;transform:translateY(-100%)}}
+@keyframes barUp{from{opacity:0;transform:translateY(100%)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes sunIn{from{opacity:0;transform:translateY(-30%) scale(.7) rotate(-40deg)}}
+@keyframes charIn{from{opacity:0;transform:translateY(.6em) rotateX(-90deg)}}
+@keyframes glint{0%,9%,100%{color:var(--ink);text-shadow:none}4%{color:var(--gold);text-shadow:0 0 28px rgba(255,200,61,.65)}}
+@keyframes cardUp{from{opacity:0;transform:perspective(700px) translateY(40px) rotateX(35deg)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes popIn{from{opacity:0;transform:scale(.4)}}
+@keyframes ring{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.18,1.5)}}
+@keyframes spl{from{opacity:0;transform:translateY(-1.1em) scale(.3) rotate(-25deg)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes evIn{from{opacity:0;transform:translateY(50px) rotate(-4deg) scale(.9)}}
+@keyframes tileIn{from{opacity:0;transform:translateY(-60px) rotate(var(--r)) scale(.6)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-1.2em)}}
+@keyframes spinIn{from{opacity:0;transform:rotate(-200deg) scale(.2)}}
+@keyframes dropIn{0%{opacity:0;transform:translateY(-1.3em) rotate(-10deg)}}
+@keyframes focusIn{from{opacity:0;filter:blur(14px);transform:scale(1.8)}}
+@keyframes typeIn{from{opacity:0}}
+@keyframes caretB{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes flipIn{from{opacity:0;transform:rotateY(-100deg)}}
+@keyframes pulseR{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+@keyframes zoomIn{0%{opacity:0;transform:scale(.55)}70%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+@keyframes slideSkew{0%{opacity:0;transform:translateX(140px) skewX(-10deg)}70%{opacity:1;transform:translateX(-8px) skewX(1deg)}100%{transform:none}}
+@keyframes flipDown{0%{opacity:0;transform:rotateX(-75deg)}70%{opacity:1;transform:rotateX(6deg)}100%{transform:none}}
+@keyframes fromL{from{opacity:0;transform:translateX(-90px) rotate(-5deg)}}
+@keyframes fromR{from{opacity:0;transform:translateX(90px) rotate(5deg)}}
+@keyframes sweepBar{0%{transform:scaleX(0);transform-origin:left}45%{transform:scaleX(1);transform-origin:left}55%{transform:scaleX(1);transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}
+@keyframes tIn{from{opacity:0;transform:scale(.5) rotate(-120deg)}}
+@keyframes nPop{from{transform:scale(1.7);opacity:.2}}
+@keyframes beat{50%{transform:scale(1.045)}}
+@keyframes blink{50%{opacity:.15}}
+@keyframes sweepR{0%{stroke:var(--gold)}35%,100%{stroke:rgba(255,255,255,.14)}}
+@keyframes unblur{to{filter:blur(0) grayscale(0) brightness(1)}}
+@keyframes fadeQ{to{opacity:0}}
+@keyframes plusUp{0%{opacity:0;transform:translateY(10px) scale(.5)}60%{opacity:1;transform:translateY(-4px) scale(1.15)}100%{opacity:1;transform:none}}
+@keyframes rayOn{from{stroke:rgba(255,255,255,.12)}}
+@keyframes flash{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes cardIn{0%{opacity:0;transform:translateY(60px) rotateX(24deg) scale(.94)}60%{opacity:1;transform:translateY(-6px) rotateX(-2deg) scale(1.01)}100%{transform:none}}
+@keyframes wIn{from{opacity:0;transform:translateY(.45em);filter:blur(6px)}}
+@keyframes tType{from{opacity:0}}
+@keyframes qPulse{50%{opacity:.45;transform:scale(.9)}}
+@keyframes sweep{60%,100%{transform:translateX(100%)}}
+@keyframes fillC{from{clip-path:circle(0% at 5% 50%)}to{clip-path:circle(150% at 5% 50%)}}
+@keyframes fillB{from{clip-path:inset(0 50% 0 50% round 24px)}to{clip-path:inset(0 0 0 0 round 24px)}}
+@keyframes fillW{from{clip-path:inset(0 100% 0 0 round 24px)}to{clip-path:inset(0 0 0 0 round 24px)}}
+@keyframes fillS{from{clip-path:inset(0 0 100% 0 round 24px)}to{clip-path:inset(0 0 0 0 round 24px)}}
+@keyframes rod{from{top:-8px}to{top:calc(100% - 6px)}}
+@keyframes aPop{from{opacity:0;transform:scale(.3) translateY(.3em)}}
+@keyframes photoIn{from{opacity:0;transform:scale(.72) rotate(-5deg)}}
+@keyframes ringOut{from{box-shadow:0 0 0 0 rgba(255,200,61,.85)}to{box-shadow:0 0 0 44px rgba(255,200,61,0)}}
+@keyframes qmL{from{opacity:0;transform:translateX(-40px) scale(1.5)}}
+@keyframes barGrow{from{transform:scaleY(0)}}
+@keyframes flip{from{transform:rotateX(90deg);opacity:0}}
+
+@media (max-width:900px){.rounds{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+.top{gap:8px;padding:10px 12px}.top>*{flex-shrink:0}.top .pill{display:none}
+.rchip{padding:4px}.rchip .rt{display:none}
+.dots{display:none}.count{display:block;flex:1 0 auto}
+.score .sn{display:none}
+.ctrl{gap:8px;padding:10px 12px 14px}
+.ctrl .lbl{display:none}.ctrl .btn{padding:0 15px}
+.ctrl .btn.primary{padding:0 20px}
+.item{grid-template-columns:88px minmax(0,1fr);grid-template-areas:"tbox head" "body body";gap:12px;padding:4px 14px 14px}
+.timer{width:88px}
+.photo img{max-height:40vh}
+}
+@media (max-width:480px){.rounds{grid-template-columns:minmax(0,1fr)}.pill .tval{display:none}.score b{font-size:17px}.sbtn{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body data-view="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="shc"><circle r="36"/></clipPath>
+    <symbol id="shan" viewBox="-50 -50 100 100">
+      <circle r="44" fill="none" stroke="currentColor" stroke-width="5"/>
+      <circle r="37.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".6"/>
+      <g clip-path="url(#shc)" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+        <path d="M-13-40C-21-14-21 14-13 40M0-42V42M13-40C21-14 21 14 13 40"/>
+        <path d="M-40-13C-14-21 14-21 40-13M-42 0H42M-40 13C-14 21 14 21 40 13"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <svg class="bgshan" viewBox="-50 -50 100 100"><use href="#shan" x="-50" y="-50" width="100" height="100"/></svg>
+</div>
+<canvas id="amb" aria-hidden="true"></canvas>
+<div id="app">
+  <header class="top">
+    <div class="rchip" id="rchip"></div>
+    <div class="dots" id="dots"></div>
+    <span class="count" id="count"></span>
+    <div class="scores">
+      <div class="score t0" id="sc0"><span class="sn">1 топ</span><b id="s0">0</b></div>
+      <div class="score t1" id="sc1"><span class="sn">2 топ</span><b id="s1">0</b></div>
+    </div>
+    <button class="pill" data-act="fs" title="Толық экран (F)" aria-label="Толық экран"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </header>
+  <main id="stage"></main>
+  <nav class="ctrl">
+    <button class="btn" data-act="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg><span class="lbl">Мәзір</span></button>
+    <span class="sp"></span>
+    <button class="btn" data-act="back"><svg class="i" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="lbl">Артқа</span></button>
+    <button class="btn primary" data-act="next"><span id="nlbl">Келесі</span><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.8"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </nav>
+</div>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const ROUNDS = [
+  {title:'Сұрақ-жауап', kind:'qa', items:[
+    {team:1,n:1,q:'Исламды мемлекеттік дін деп жариялаған дамыған ортағасырлық мемлекет?',a:'Қарахан мемлекеті'},
+    {team:2,n:1,q:'Астанасы Янгикент болған, IX–XI ғасырларда Сырдария бойында өмір сүрген мемлекет?',a:'Оғыз мемлекеті'},
+    {team:1,n:2,q:'Қазақ хандығы құрылған жыл?',a:'1465 жыл'},
+    {team:2,n:2,q:'«Қасқа жолы» деп аталған заңдар жинағын шығарған хан?',a:'Қасым хан'},
+    {team:1,n:3,q:'Қазақ-жоңғар соғысындағы Бұланты шайқасы болған жыл?',a:'1728 жыл'},
+    {team:2,n:3,q:'«Аңырақай» шайқасы болған жыл?',a:'1729–1730 жылдар'},
+    {team:1,n:4,q:'Үш жүздің өкілдері жиналған Ордабасы құрылтайы болған жыл?',a:'1726 жыл'},
+    {team:2,n:4,q:'1731 жылы Кіші жүздің Ресейге қосылуын ұйымдастырған хан',a:'Әбілқайыр хан'},
+    {team:1,n:5,q:'1783–1797 жылдар аралығында орын алған ұлт-азаттық көтеріліс басшысын атаңыз',a:'Сырым Датұлы'},
+    {team:2,n:5,q:'Тастөбе және Ақбұлақ шайқастары қайсы көтеріліс кезінде болды?',a:'1836–1838 жж. Бөкей ордасындағы көтеріліс'},
+    {team:1,n:6,q:'XIX ғасырдың 60-жылдарындағы реформаларды бекіткен Ресей императоры?',a:'II Александр'},
+    {team:2,n:6,q:'1837–1847 жылдары болған ұлт-азаттық көтерілістің басшысы?',a:'Кенесары Қасымұлы'},
+    {team:1,n:7,q:'1916 жылғы ұлт-азаттық қозғалыстың негізгі ошақтары?',a:'Жетісу және Торғай'},
+    {team:2,n:7,q:'Алаш партиясы бағдарламасының жобасы қайсы газетте жарияланды?',a:'«Қазақ» газеті'},
+    {team:1,n:8,q:'Қазақстанда Азамат соғысы болған жылдар?',a:'1918–1920 жылдар'},
+    {team:2,n:8,q:'1920 жылы құрылған Қазақ (Қырғыз) АКСР-інің алғашқы астанасы?',a:'Орынбор'},
+    {team:1,n:9,q:'Жаңа экономикалық саясаттың басты белгілерін атаңыз',a:'Азық-түлік салғырты салықпен ауыстырылды, еркін сауда мен жеке кәсіпкерлікке рұқсат берілді'},
+    {team:2,n:9,q:'Ф. И. Голощекин Қазақстанды басқарған жылдарды атаңыз',a:'1925–1933 жылдар'},
+    {team:1,n:10,q:'Қазақстан Республикасының Тәуелсіздігі жарияланған күн?',a:'1991 жылғы 16 желтоқсан'},
+    {team:2,n:10,q:'1986 жылғы Желтоқсан оқиғасы қай қалада болды?',a:'Алматы'}
+  ]},
+  {title:'Тұлғаны таны!', kind:'person', items:[
+    {img:'img/p01.jpg',a:'Иосиф Сталин'},{img:'img/p02.jpg',a:'Адольф Гитлер'},{img:'img/p03.jpg',a:'Әмір Темір'},{img:'img/p04.jpg',a:'Абылай хан'},
+    {img:'img/p05.jpg',a:'Әлихан Бөкейханов'},{img:'img/p06.jpg',a:'Ахмет Байтұрсынов'},{img:'img/p07.jpg',a:'Бенито Муссолини'},{img:'img/p08.jpg',a:'Уинстон Черчилль'},
+    {img:'img/p09.jpg',a:'Роза Бағланова'},{img:'img/p10.jpg',a:'Дінмұхамед Қонаев'},{img:'img/p11.jpg',a:'Бауыржан Момышұлы'},{img:'img/p12.jpg',a:'Әлия Молдағұлова'},
+    {img:'img/p13.jpg',a:'Мәншүк Мәметова'},{img:'img/p14.jpg',a:'Қажымұқан Мұңайтпасұлы'},{img:'img/p15.jpg',a:'Владимир Ленин'},{img:'img/p16.jpg',a:'Шоқан Уәлиханов'},
+    {img:'img/p17.jpg',a:'Александр Македонский'},{img:'img/p18.jpg',a:'Әл-Фараби'},{img:'img/p19.jpg',a:'Наполеон Бонапарт'},{img:'img/p20.jpg',a:'I Петр'}
+  ]},
+  {title:'Кім не айтты?', kind:'quote', items:[
+    {q:'Әрбір адам ар-ұят заңы бойынша өмір сүруі керек, сонда тәртіп болады',a:'Лао Цзы'},
+    {q:'Адамдар күнәдан шіркеу қаулыларының, папа үкімдері мен нұсқауларының күшімен құтылмайды, күнәдан құтылудың басты жолы — Киелі кітапты оқу, оған толық сену',a:'Мартин Лютер'},
+    {q:'Сақ әйелдері ер жүрек келеді, соғыс қаупі төнгенде ерлеріне көмек көрсетіп, ұрысқа араласады',a:'Ктесий'},
+    {q:'Менен кейін, тіпті топан су басып кетсін',a:'XV Людовик'},
+    {q:'Мемлекет — бұл мен!',a:'XIV Людовик'},
+    {q:'Жұрт сеңдей соғылды, түнде ұйқыдан, күндіз күлкіден айырылды',a:'Міржақып Дулатов'},
+    {q:'Жайық өзені қашан сарқылып, арнасы кеуіп қалғанша қазақтар оның бойынан кетпейді',a:'Әбілқайыр хан'},
+    {q:'Қазақстан отар болып келді, отар болып қалды',a:'Смағұл Сәдуақасов'},
+    {q:'Тірі болсам қазаққа қызмет қылмай қоймаймын',a:'Әлихан Бөкейханұлы'},
+    {q:'Менің мақсат-мұратым — қазақ халқының материалдық жағдайын жақсарту, мүмкін болғанынша мәдениетін көтеру. Мен осы мақсатты қамтамасыз ететін үкіметті қолдауға әрқашан әзірмін.',a:'Ахмет Байтұрсынұлы'}
+  ]},
+  {title:'Хронология', kind:'chrono', items:[
+    {team:1,n:1,mix:[2,0,3,1],ev:[{t:'Түрік қағанатының құрылуы',y:'552'},{t:'Талас шайқасы',y:'751'},{t:'Отырар қорғанысы',y:'1219'},{t:'Қазақ хандығының құрылуы',y:'1465'}]},
+    {team:2,n:1,mix:[1,3,0,2],ev:[{t:'Түргеш қағанатының құрылуы',y:'704'},{t:'Исламның мемлекеттік дін болып жариялануы',y:'960'},{t:'Алтын Орданың құрылуы',y:'1243'},{t:'Моғолстанның құрылуы',y:'1348'}]},
+    {team:1,n:2,mix:[3,1,0,2],ev:[{t:'Ордабасы құрылтайы',y:'1726'},{t:'Кіші жүздің Ресейге қосылуы',y:'1731'},{t:'Сырым Датұлы көтерілісінің басталуы',y:'1783'},{t:'Кенесары Қасымұлы көтерілісінің басталуы',y:'1837'}]},
+    {team:2,n:2,mix:[2,3,1,0],ev:[{t:'Аңырақай шайқасы',y:'1729'},{t:'Абылайдың хан сайлануы',y:'1771'},{t:'Исатай мен Махамбет көтерілісінің басталуы',y:'1836'},{t:'Шоқан Уәлихановтың Қашғарға сапары',y:'1858'}]},
+    {team:1,n:3,mix:[1,0,3,2],ev:[{t:'Ұлт-азаттық көтеріліс',y:'1916'},{t:'Қазақ АКСР-інің құрылуы',y:'1920'},{t:'Ұлы Отан соғысының басталуы',y:'1941'},{t:'Желтоқсан оқиғасы',y:'1986'}]},
+    {team:2,n:3,mix:[3,2,0,1],ev:[{t:'Алаш автономиясының жариялануы',y:'1917'},{t:'Қазақ КСР-інің құрылуы',y:'1936'},{t:'Тың игерудің басталуы',y:'1954'},{t:'Тәуелсіздіктің жариялануы',y:'1991'}]}
+  ]},
+  {title:'Шифр', kind:'cipher', items:[
+    {team:1,n:1,w:'САРАЙШЫҚ',hint:'Жайық бойындағы ортағасырлық қала, Қасым хан осында жерленген'},
+    {team:2,n:1,w:'СЫҒАНАҚ',hint:'Сырдария бойындағы ортағасырлық қала, Ақ Орданың астанасы'},
+    {team:1,n:2,w:'ТӨТЕ ЖАЗУ',hint:'Ахмет Байтұрсынұлы жасаған, араб графикасына негізделген әліпби'},
+    {team:2,n:2,w:'АЛАШ ОРДА',hint:'1917 жылы құрылған қазақтың ұлттық үкіметі'},
+    {team:1,n:3,w:'КОНТРИБУЦИЯ',hint:'Соғыста жеңілген мемлекеттің жеңген мемлекетке төлейтін төлемі'},
+    {team:2,n:3,w:'КОНФИСКАЦИЯ',hint:'Мүлікті мәжбүрлеп, тегін мемлекет меншігіне алу (1928 ж. байлардың мал-мүлкі)'},
+    {team:1,n:4,w:'ДИСКРИМИНАЦИЯ',hint:'Ұлтына, нәсіліне немесе дініне қарай адам құқығын шектеу'},
+    {team:2,n:4,w:'РЕАБИЛИТАЦИЯ',hint:'Жазықсыз қуғын-сүргінге ұшырағандарды ақтап, адал атын қайтару'}
+  ]},
+  {title:'Тарихи жұмбақ', kind:'riddle', items:[
+    {name:'Алтын сауыт',q:'Есік қорғанынан табылдым. Үстімде мыңдаған алтын әшекей, басымда биік бөрік. Мен кіммін?',a:'«Алтын адам»'},
+    {name:'Көк күмбез',q:'Мені Әмір Темір салдырған. Түркістанда тұрамын, көк күмбезім алыстан көрінеді. Мен не?',a:'Қожа Ахмет Ясауи кесенесі'},
+    {name:'Атымда сан бар',q:'Тәуке хан тұсында жазылдым. Атымда сан бар, ішімде қазақтың заңдары. Мен не?',a:'«Жеті жарғы»'},
+    {name:'Екі сұлтан',q:'Әз Жәнібек екеуміз Шу бойына көшіп, Қазақ хандығын құрдық. Мен кіммін?',a:'Керей хан'},
+    {name:'Табан ағарған жыл',q:'Жоңғар шапқыншылығынан халық табаны ағарғанша босты. Бұл қасіретті жылдар қалай аталады?',a:'«Ақтабан шұбырынды»',note:'1723 жыл'},
+    {name:'Екінші ұстаздың мекені',q:'Жібек жолындағы ежелгі қала. «Екінші ұстаз» осы өңірде туған. Қай қала?',a:'Отырар',note:'Әл-Фараби Фараб (Отырар) өңірінде туған.'}
+  ]}
+];
+const TITLE='Білім көкпары';
+const UNIT={qa:'сұрақ',person:'тұлға',quote:'дәйексөз',riddle:'жұмбақ',chrono:'тапсырма',cipher:'шифр'};
+const PROMPT={person:'Бұл кім?',quote:'Бұл сөзді кім айтты?',chrono:'Оқиғаларды уақыт ретімен қойыңыз',cipher:'Әріптерді орнына қойыңыз'};
+const ICON={
+  qa:'<path pathLength="1" d="M10 9h28a5 5 0 0 1 5 5v15a5 5 0 0 1-5 5H23l-9 7v-7h-4a5 5 0 0 1-5-5V14a5 5 0 0 1 5-5z"/><path pathLength="1" d="M19.8 17.6a4.3 4.3 0 1 1 6.5 3.7c-1.4.9-2.3 1.8-2.3 3.4"/><circle pathLength="1" cx="24" cy="29.2" r=".7"/>',
+  person:'<rect pathLength="1" x="7" y="6" width="34" height="36" rx="7"/><circle pathLength="1" cx="24" cy="20" r="6.5"/><path pathLength="1" d="M13 37c2-6 6.5-9 11-9s9 3 11 9"/>',
+  quote:'<path pathLength="1" d="M21.5 13l-9 11 9 11"/><path pathLength="1" d="M35 13l-9 11 9 11"/>',
+  chrono:'<path pathLength="1" d="M5 24h38"/><circle pathLength="1" cx="12" cy="24" r="3.5"/><circle pathLength="1" cx="24" cy="24" r="3.5"/><circle pathLength="1" cx="36" cy="24" r="3.5"/><path pathLength="1" d="M12 12v6M24 30v6M36 12v6"/>',
+  cipher:'<rect pathLength="1" x="5" y="16" width="11" height="18" rx="3"/><rect pathLength="1" x="18.5" y="16" width="11" height="18" rx="3"/><rect pathLength="1" x="32" y="16" width="11" height="18" rx="3"/><path pathLength="1" d="M10 11c4-5 24-5 28 0M34 8l4 3-4 3"/>',
+  riddle:'<rect pathLength="1" x="9" y="6" width="30" height="8" rx="4"/><path pathLength="1" d="M13 14v20M35 14v20"/><rect pathLength="1" x="9" y="34" width="30" height="8" rx="4"/><path pathLength="1" d="M18 21h12M18 27h8"/>'
+};
+const IC={play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>'};
+const ORN='<path class="c" pathLength="1" d="M0 22V8C0-2-9-9-17-6s-8 13-1.5 13.5c5 .4 6-5 2.5-6.5"/><path class="c" pathLength="1" d="M0 8C0-2 9-9 17-6s8 13 1.5 13.5c-5 .4-6-5-2.5-6.5"/><path class="s" pathLength="1" d="M-52 22H-290"/><path class="s" pathLength="1" d="M52 22H290"/><path class="s" pathLength="1" d="M-44 22l7-7 7 7-7 7z"/><path class="s" pathLength="1" d="M44 22l-7-7-7 7 7 7z"/>';
+const SIG='<footer class="sig"><div>Crafted by Claude Opus 5.5 (UltraCode)</div><div class="nm">sheinorshin</div><a href="mailto:sheinorshin@gmail.com">sheinorshin@gmail.com</a></footer>';
+const GOLD='#ffc83d',SKY='#3fcbee',CORAL='#ff7354',COLS=[GOLD,SKY,CORAL,'#ffffff',GOLD];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NR=40;
+
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chars=(t,base=0,step=40)=>{let n=0;return t.split(' ').map(w=>'<span class="wd">'+Array.from(w).map(c=>'<span class="ch" style="--d:'+(base+(n++)*step)+'ms">'+esc(c)+'</span>').join('')+'</span>').join(' ');};
+const words=(t,cls='w',total=900)=>{const ws=t.split(/\s+/);const st=Math.min(55,total/ws.length);return ws.map((w,k)=>'<span class="'+cls+'" style="--d:'+Math.round(k*st)+'ms">'+esc(w)+'</span>').join(' ');};
+const szQ=t=>t.length<60?'s1':t.length<120?'s2':t.length<240?'s3':'s4';
+const szA=t=>t.length<22?'a1':t.length<50?'a2':'a3';
+const key=(r,i)=>r+'-'+i;
+const LET=['А','Б','В','Г'];
+function scr(w){
+  const L=[...w].map((c,i)=>c===' '?-1:i).filter(i=>i>=0);let s0=7;for(const c of w)s0=(s0*31+c.codePointAt(0))%2147483647;
+  for(let t=0;t<30;t++){let x=(s0+t*7919)%2147483647||1;const p=L.slice();for(let k=p.length-1;k>0;k--){x=x*16807%2147483647;const j=x%(k+1);[p[k],p[j]]=[p[j],p[k]];}if(p.filter((v,k)=>v===L[k]).length<=1)return p;}
+  return L.slice().reverse();
+}
+ROUNDS.forEach(R=>R.items.forEach(it=>{if(R.kind==='chrono')it.a=it.ev.map((_,j)=>LET[it.mix.indexOf(j)]).join(' → ');if(R.kind==='cipher'){it.a=it.w;it.perm=scr(it.w);}}));
+function flip(els,apply,instant){
+  const a=els.map(e=>e.getBoundingClientRect());apply();if(instant||RM)return;
+  const b=els.map(e=>e.getBoundingClientRect());
+  els.forEach((e,k)=>{e.style.transition='none';e.style.transform='translate('+(a[k].left-b[k].left)+'px,'+(a[k].top-b[k].top)+'px)';});
+  void document.body.offsetWidth;
+  els.forEach((e,k)=>{e.style.transition='transform .85s cubic-bezier(.3,1.25,.4,1) '+(k*60)+'ms';e.style.transform='';});
+}
+
+/* scores are derived from per-question picks, so going back and changing a pick never double-counts */
+let S={view:'home',r:0,i:0,phase:'ask',aw:{},scores:[0,0]};
+const calc=()=>{S.scores=[0,0];for(const k in S.aw){const v=S.aw[k];if(v&&v[0])S.scores[0]++;if(v&&v[1])S.scores[1]++;}};
+try{const d=JSON.parse(localStorage.getItem('bk-v2')||'{}');if(d.aw&&typeof d.aw==='object')S.aw=d.aw;}catch(e){}
+calc();
+const save=()=>{try{localStorage.setItem('bk-v2',JSON.stringify({aw:S.aw}));}catch(e){}};
+
+const stage=$('#stage');
+let CUR=null;const qs=s=>CUR?CUR.querySelector(s):null;
+let T_splash=0,T_fin=[];
+function clearTimers(){clearTimeout(T_splash);T_fin.forEach(clearTimeout);T_fin=[];}
+function show(html,view){
+  const d=S.dir||'f';S.dir='f';
+  stage.querySelectorAll('.screen').forEach(o=>{if(!o.classList.contains('out')){o.classList.add('out','out-'+d);o.style.top=-stage.scrollTop+'px';setTimeout(()=>o.remove(),330);}});
+  stage.insertAdjacentHTML('beforeend',html);
+  document.body.dataset.view=view;stage.scrollTop=0;
+  CUR=stage.lastElementChild;CUR.classList.add('in-'+d);return CUR;
+}
+
+/* ---------- screens ---------- */
+function sunSVG(){
+  let rays='';
+  for(let k=0;k<32;k++)rays+='<polygon points="-3.3,-54 3.3,-54 0,-'+(k%2?82:95)+'" transform="rotate('+(k*360/32)+')"/>';
+  return '<svg viewBox="-100 -100 200 200"><defs><radialGradient id="glow"><stop offset="0" stop-color="#ffc83d" stop-opacity=".42"/><stop offset="1" stop-color="#ffc83d" stop-opacity="0"/></radialGradient></defs><circle r="100" fill="url(#glow)"/><g class="rays">'+rays+'</g><g class="sh"><use href="#shan" x="-48" y="-48" width="96" height="96"/></g></svg>';
+}
+function home(){
+  clearTimers();S.view='home';
+  const cards=ROUNDS.map((R,k)=>'<button class="rcard" data-act="round" data-r="'+k+'" style="--d:'+(700+k*110)+'ms;--f:'+(k*.7)+'s"><svg viewBox="0 0 48 48">'+ICON[R.kind]+'</svg><b>'+esc(R.title)+'</b><span>'+R.items.length+' '+UNIT[R.kind]+'</span></button>').join('');
+  const reset=(S.scores[0]||S.scores[1])?'<button class="pill" data-act="reset" style="animation:fadeUp .6s backwards 1.4s">Ұпайларды нөлдеу ('+S.scores[0]+' : '+S.scores[1]+')</button>':'';
+  show('<section class="screen home"><div class="sun" aria-hidden="true">'+sunSVG()+'</div><h1 class="title" aria-label="'+esc(TITLE)+'">'+chars(TITLE,300,45)+'</h1><p class="sub">тарихи-танымдық ойын</p><div class="rounds">'+cards+'</div><div class="hrow"><button class="btn primary xl pulse" data-act="start">'+IC.play+'Ойынды бастау</button>'+reset+'</div><p class="keys"><span><kbd>Пробел</kbd>келесі</span><span><kbd>←</kbd>артқа</span><span><kbd>1</kbd><kbd>2</kbd>дұрыс топ</span><span><kbd>0</kbd>ешкім</span><span><kbd>F</kbd>толық экран</span></p>'+SIG+'</section>','home');
+}
+function splash(r){
+  clearTimers();S.view='splash';S.r=r;
+  show('<section class="screen splash"><div class="rays"></div><h1>'+chars('Сәттілік!',150,75)+'</h1></section>','splash');
+  T_fin.push(setTimeout(()=>{burst(innerWidth*.5,innerHeight*.5,110);},650));
+  T_splash=setTimeout(()=>intro(r),2300);
+}
+function intro(r){
+  clearTimers();S.view='intro';S.r=r;S.i=0;
+  const R=ROUNDS[r];
+  const step=R.kind==='quote'?60:45;
+  show('<section class="screen intro k-'+R.kind+'"><div class="badge" aria-hidden="true"><span class="ring r1"></span><span class="ring r2"></span><svg class="ico draw" viewBox="0 0 48 48">'+ICON[R.kind]+'</svg></div><div class="inum">'+(r+1)+'-кезең</div><h1 class="itl fx-'+R.kind+'" style="--t:'+(450+Array.from(R.title.replace(/ /g,'')).length*step)+'ms" aria-label="'+esc(R.title)+'">'+chars(R.title,450,step)+'</h1><svg class="orn" viewBox="-300 -14 600 46" aria-hidden="true">'+ORN+'</svg><p class="meta">'+R.items.length+' '+UNIT[R.kind]+'</p></section>','intro');
+  topbar();ctrl();
+}
+const ansHTML=(a,cls,note)=>'<div class="ans '+cls+(a?'':' empty')+'" id="ans"><span class="rod a"></span><span class="rod b"></span><div class="slot"><b>?</b><span>Ойланыңыз…</span></div><div class="aval"><div class="lab">Жауабы</div><div class="atext '+(a?szA(a):'')+'">'+(a?words(a,'aw',500):'Жауап әлі енгізілмеген')+'</div>'+(note?'<div class="anote">'+esc(note)+'</div>':'')+'</div></div>';
+const BODY={
+  qa:it=>'<div class="qcard"><span class="qno">'+it.n+'</span><p class="qtext '+szQ(it.q)+'">'+words(it.q)+'</p></div>'+ansHTML(it.a,'',''),
+  person:it=>'<div class="pwrap"><figure class="photo" id="photo"><img id="pimg" src="'+esc(it.img)+'" alt="Тұлға портреті"><span class="pq">?</span></figure>'+ansHTML(it.a,'band','')+'</div>',
+  quote:it=>{const n=it.q.split(/\s+/).length,qd=Math.round(n*Math.min(55,1500/n));return '<blockquote class="quote"><span class="qm l">«</span><p class="'+szQ(it.q)+'">'+words(it.q,'t',1500)+'<span class="t qe" style="--d:'+qd+'ms">»</span></p></blockquote>'+ansHTML(it.a?'— '+it.a:'','author','');},
+  riddle:it=>'<div class="qcard"><p class="qtext '+szQ(it.q)+'">'+words(it.q)+'</p></div>'+ansHTML(it.a,'scroll',it.note),
+  chrono:it=>'<div class="board" id="board">'+it.ev.map((e,j)=>{const p=it.mix.indexOf(j);return '<div class="ev" data-o="'+j+'" style="order:'+p+';--d:'+(150+p*110)+'ms;--td:'+(750+j*110)+'ms"><b class="lt">'+LET[p]+'</b><span class="et">'+esc(e.t)+'</span><span class="yr">'+esc(e.y)+'</span><span class="pos">'+(j+1)+'</span></div>';}).join('')+'</div>'+ansHTML(it.a,'',''),
+  cipher:it=>{const cs=[...it.w],pos={};it.perm.forEach((ci,k)=>pos[ci]=k);const nW=it.w.split(' ').length,nL=cs.filter(c=>c!==' ').length;
+    return '<div class="cwrap"><div class="tiles'+(nL>10?' long':'')+'" id="board">'+cs.map((c,i)=>c===' '?'<span class="tile gap" data-o="'+i+'" style="order:999"></span>':'<span class="tile" data-o="'+i+'" style="order:'+pos[i]+';--d:'+(200+pos[i]*70)+'ms;--r:'+((pos[i]*37)%50-25)+'deg;--td:'+(500+i*60)+'ms">'+esc(c)+'</span>').join('')+'</div><p class="cnt">'+nL+' әріп, '+nW+' сөз</p><p class="hint"><b>Кеңес:</b> '+esc(it.hint)+'</p></div>';}
+};
+/* decorative ticking clock: loops until the teacher opens the answer */
+function timerSVG(){
+  let rays='';
+  for(let k=0;k<NR;k++)rays+='<line class="ray" style="--k:'+k+'" x1="0" y1="-61" x2="0" y2="-75" transform="rotate('+(k*360/NR)+')"/>';
+  return '<div class="timer" id="timer" aria-hidden="true"><svg viewBox="-80 -80 160 160"><g>'+rays+'</g><circle class="ring-bg" r="52"/><circle class="ring" r="52" pathLength="1"/><g class="tsh"><use href="#shan" x="-44" y="-44" width="88" height="88"/></g><circle class="disc" r="22"/><g class="hand"><circle class="bb" r="16"/><line x1="0" y1="3" x2="0" y2="-15"/><circle class="hub" r="3"/></g><path class="chk" pathLength="1" d="M-10 1l7 7 13-15"/><circle class="flash" r="52"/></svg></div>';
+}
+function item(r,i,revealed){
+  clearTimers();S.view='item';S.r=r;S.i=i;S.phase='ask';
+  const R=ROUNDS[r],it=R.items[i];
+  let head='';
+  if(it.team)head='<span class="chip t'+(it.team-1)+'"><i></i>'+it.team+' топ</span><span class="chip">'+it.n+(R.kind==='qa'?'-сұрақ':'-тапсырма')+'</span>'+(PROMPT[R.kind]?'<span class="prompt">'+PROMPT[R.kind]+'</span>':'');
+  else if(R.kind==='riddle')head='<span class="rname">'+esc(it.name)+'</span>';
+  else head='<span class="prompt">'+PROMPT[R.kind]+'</span>';
+  show('<section class="screen item k-'+R.kind+' v'+(i%4)+'"><div class="tbox">'+timerSVG()+'</div><div class="ihead">'+head+'</div><div class="body">'+BODY[R.kind](it)+'</div></section>','item');
+  topbar();ctrl();
+  if(revealed)reveal(true);
+}
+function reveal(instant){
+  if(S.view!=='item'||S.phase==='reveal')return;
+  S.phase='reveal';
+  const t=qs('#timer');if(t){t.classList.add('done');if(instant)t.classList.add('instant');}
+  const ph=qs('#photo');if(ph)ph.classList.add('clear');
+  const bd=qs('#board');
+  if(bd){const els=[...bd.children];if(instant)bd.classList.add('instant');flip(els,()=>{els.forEach(e=>{e.style.order=e.dataset.o;});bd.classList.add('solved');},instant);
+    if(!instant&&!qs('#ans'))setTimeout(()=>{const b=bd.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,80);},900);}
+  const a=qs('#ans');
+  if(a){if(instant)a.classList.add('instant');a.classList.add('show');
+    if(!instant&&!a.classList.contains('empty'))setTimeout(()=>{const b=a.getBoundingClientRect();burst(b.left+b.width*.5,b.top+b.height*.5,70);},300);}
+  ctrl();
+}
+function judge(r,i){
+  clearTimers();S.view='judge';S.r=r;S.i=i;
+  const R=ROUNDS[r],it=R.items[i],v=S.aw[key(r,i)]||[0,0];
+  const ans=it.a?'<div class="jans"><span>Жауабы:</span><b>'+esc(it.a)+'</b></div>':'';
+  const tile=k=>'<button class="tm t'+k+(v[k]?' on':'')+'" data-act="pick" data-t="'+k+'" aria-pressed="'+(v[k]?'true':'false')+'" style="--d:'+(250+k*120)+'ms"><span class="plus">+1</span><span class="mk"><svg viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tn">'+(k+1)+' топ</span><span class="tp" id="tp'+k+'">'+S.scores[k]+'</span><span class="tl">ұпай</span></button>';
+  show('<section class="screen judge"><h1 class="jq">'+chars('Кім дұрыс тапты?',0,35)+'</h1>'+ans+'<div class="teams">'+tile(0)+tile(1)+'</div><div class="hrow"><button class="pill" data-act="none" style="animation:fadeUp .5s backwards .6s">Ешкім таппады</button><span class="jhint">Екі топты да белгілеуге болады</span></div></section>','judge');
+  topbar();ctrl();
+}
+function pick(k){
+  if(S.view!=='judge')return;
+  const id=key(S.r,S.i),v=(S.aw[id]||[0,0]).slice();
+  v[k]=v[k]?0:1;
+  if(v[0]||v[1])S.aw[id]=v;else delete S.aw[id];
+  calc();save();renderScores(k);
+  const el=qs('.tm.t'+k);
+  if(el){el.classList.toggle('on',!!v[k]);el.setAttribute('aria-pressed',v[k]?'true':'false');const tp=qs('#tp'+k);if(tp)tp.textContent=S.scores[k];
+    if(v[k]){const b=el.getBoundingClientRect();burst(b.left+b.width/2,b.top+b.height/2,40,k?CORAL:SKY);}}
+}
+function nobody(){
+  if(S.view!=='judge')return;
+  delete S.aw[key(S.r,S.i)];calc();save();renderScores();
+  [0,1].forEach(k=>{const el=qs('.tm.t'+k);if(el){el.classList.remove('on');el.setAttribute('aria-pressed','false');}const tp=qs('#tp'+k);if(tp)tp.textContent=S.scores[k];});
+}
+function final(){
+  clearTimers();S.view='final';
+  const [a,b]=S.scores,mx=Math.max(a,b,1);
+  const win=a===b?'Тең нәтиже!':(a>b?'1 топ':'2 топ')+' жеңді!';
+  const cols=[a,b].map((v,k)=>'<div class="col t'+k+((k===0&&a>b)||(k===1&&b>a)?' win':'')+'"><svg class="crown" viewBox="-50 -50 100 100" aria-hidden="true"><use href="#shan" x="-50" y="-50" width="100" height="100"/></svg><div class="val" data-v="'+v+'">0</div><div class="bar" style="--h:'+(v/mx).toFixed(3)+'"></div><div class="lab2">'+(k+1)+' топ</div></div>').join('');
+  const el=show('<section class="screen final"><h1>'+chars('Ойын аяқталды',0,45)+'</h1><div class="podium">'+cols+'</div><div class="hrow"><p class="wtext">'+win+'</p><button class="pill" data-act="reset" style="animation:fadeUp .6s backwards 1.9s">Ұпайларды нөлдеу</button></div>'+SIG+'</section>','final');
+  el.querySelectorAll('.val').forEach(v=>{const to=+v.dataset.v,t0=performance.now();const f=t=>{const k=Math.min(1,Math.max(0,(t-t0-450)/1100));v.textContent=Math.round(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);});
+  [[.3,.4,900],[.7,.4,1300],[.5,.3,1800]].forEach(([x,y,t])=>T_fin.push(setTimeout(()=>burst(innerWidth*x,innerHeight*y,90),t)));
+  topbar();ctrl();
+}
+
+/* ---------- navigation ---------- */
+function after(){const R=ROUNDS[S.r];if(S.i<R.items.length-1)return item(S.r,S.i+1,false);if(S.r<ROUNDS.length-1)return intro(S.r+1);return final();}
+function next(){
+  const v=S.view;S.dir='f';
+  if(v==='home')return splash(0);
+  if(v==='splash')return intro(S.r);
+  if(v==='intro')return item(S.r,0,false);
+  if(v==='item')return S.phase==='ask'?reveal(false):judge(S.r,S.i);
+  if(v==='judge')return after();
+  if(v==='final')return home();
+}
+function back(){
+  const v=S.view;S.dir='b';
+  if(v==='judge')return item(S.r,S.i,true);
+  if(v==='item')return S.i>0?judge(S.r,S.i-1):intro(S.r);
+  if(v==='intro'){if(S.r>0){const p=S.r-1;return judge(p,ROUNDS[p].items.length-1);}return home();}
+  if(v==='final'){const p=ROUNDS.length-1;return judge(p,ROUNDS[p].items.length-1);}
+  if(v==='splash')return home();
+}
+function topbar(){
+  const R=ROUNDS[S.r],inQ=S.view==='item'||S.view==='judge';
+  $('#rchip').innerHTML='<svg viewBox="0 0 48 48">'+ICON[R.kind]+'</svg><span class="rt">'+esc(R.title)+'</span>';
+  $('#dots').innerHTML=R.items.map((_,k)=>'<i class="dot'+(inQ?(k<S.i?' done':k===S.i?' cur':''):'')+'"></i>').join('');
+  $('#count').textContent=inQ?(S.i+1)+' / '+R.items.length:R.items.length+' '+UNIT[R.kind];
+  const team=inQ&&R.items[S.i].team?R.items[S.i].team-1:-1;
+  [0,1].forEach(k=>$('#sc'+k).classList.toggle('active',k===team));
+}
+function ctrl(){
+  let t='Келесі';const v=S.view;
+  if(v==='intro')t='Бастау';
+  else if(v==='item')t=S.phase==='ask'?'Жауапты ашу':'Кім дұрыс?';
+  else if(v==='judge'){const R=ROUNDS[S.r],last=S.i===R.items.length-1;t=!last?'Келесі сұрақ':S.r<ROUNDS.length-1?'Келесі кезең':'Қорытынды';}
+  else if(v==='final')t='Басты бет';
+  const nl=$('#nlbl');
+  if(nl.textContent!==t){nl.textContent=t;nl.classList.remove('flip');void nl.offsetWidth;nl.classList.add('flip');}
+}
+function renderScores(k){
+  [0,1].forEach(j=>{$('#s'+j).textContent=S.scores[j];});
+  if(k!=null){const b=$('#s'+k);b.style.animation='none';void b.offsetWidth;b.style.animation='nPop .5s cubic-bezier(.2,1.8,.4,1)';}
+}
+function resetScores(){S.aw={};calc();save();renderScores();if(S.view==='final')final();else if(S.view==='home')home();else if(S.view==='judge')judge(S.r,S.i);}
+function fullscreen(){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});else document.exitFullscreen?.();}catch(e){}}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');
+  if(!b){if(S.view==='splash')next();return;}
+  const act=b.dataset.act;
+  const map={start:()=>splash(0),round:()=>splash(+b.dataset.r),next,back,home,fs:fullscreen,pick:()=>pick(+b.dataset.t),none:nobody,reset:resetScores};
+  if(map[act])map[act]();
+  if(e.detail)b.blur();
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const c=e.code;
+  if((c==='Space'||c==='Enter'||c==='NumpadEnter')&&e.target.closest&&e.target.closest('button'))return;
+  if(c==='Space'||c==='Enter'||c==='NumpadEnter'||c==='ArrowRight'||c==='PageDown'){e.preventDefault();next();}
+  else if(c==='ArrowLeft'||c==='PageUp'||c==='Backspace'){e.preventDefault();back();}
+  else if(c==='KeyF'){fullscreen();}
+  else if(c==='KeyH'||c==='Home'){home();}
+  else if(c==='Digit1'||c==='Numpad1'){pick(0);}
+  else if(c==='Digit2'||c==='Numpad2'){pick(1);}
+  else if(c==='Digit0'||c==='Numpad0'){nobody();}
+});
+
+/* ---------- particles ---------- */
+const amb=$('#amb'),fx=$('#fx'),actx=amb.getContext('2d'),fctx=fx.getContext('2d');
+let W=0,H=0;
+function size(){const dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;[amb,fx].forEach(c=>{c.width=W*dpr;c.height=H*dpr;c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);});}
+addEventListener('resize',size);size();
+let seed=20261129;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const motes=Array.from({length:34},()=>({x:rnd(),y:rnd(),s:2+rnd()*4.5,v:.00035+rnd()*.0007,ph:rnd()*6.28,c:rnd()<.6?GOLD:SKY}));
+const parts=[];
+function burst(x,y,n,col){
+  if(RM)n=Math.ceil(n/4);
+  for(let k=0;k<n;k++){const a=rnd()*Math.PI*2,sp=3+rnd()*(n>30?10:5);parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(n>30?5:2),s:5+rnd()*7,r:rnd()*6.28,vr:(rnd()-.5)*.4,life:1,c:col||COLS[k%COLS.length],sh:k%3});}
+}
+function rh(c,x,y,s,rot){c.save();c.translate(x,y);c.rotate(rot);c.beginPath();c.moveTo(0,-s);c.lineTo(s*.62,0);c.lineTo(0,s);c.lineTo(-s*.62,0);c.closePath();c.fill();c.restore();}
+function loop(t){
+  actx.clearRect(0,0,W,H);
+  if(!RM){for(const m of motes){m.y-=m.v;if(m.y<-.04){m.y=1.04;m.x=rnd();}actx.globalAlpha=.12+.22*(.5+.5*Math.sin(t/900+m.ph));actx.fillStyle=m.c;rh(actx,m.x*W+Math.sin(t/2600+m.ph)*14,m.y*H,m.s,t/3000+m.ph);}}
+  fctx.clearRect(0,0,W,H);
+  for(let k=parts.length-1;k>=0;k--){
+    const p=parts[k];p.vy+=.26;p.vx*=.985;p.vy*=.985;p.x+=p.vx+Math.sin(p.r)*.6;p.y+=p.vy;p.r+=p.vr;p.life-=.009;
+    if(p.life<=0||p.y>H+40){parts.splice(k,1);continue;}
+    fctx.globalAlpha=Math.min(1,p.life*1.8);fctx.fillStyle=p.c;
+    if(p.sh===1)rh(fctx,p.x,p.y,p.s*.8,p.r);
+    else{fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.r);if(p.sh===0)fctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);else{fctx.beginPath();fctx.arc(0,0,p.s/3,0,6.283);fctx.fill();}fctx.restore();}
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- boot ---------- */
+window.claude?.hot?.snapshot?.(()=>({view:S.view,r:S.r,i:S.i,aw:S.aw}));
+const boot=d=>{
+  d=d||{};
+  if(d.aw&&typeof d.aw==='object'){S.aw=d.aw;calc();}
+  const r=+d.r,i=+d.i,okR=Number.isInteger(r)&&r>=0&&r<ROUNDS.length,okI=okR&&Number.isInteger(i)&&i>=0&&i<ROUNDS[r].items.length;
+  if(d.view==='item'&&okI)item(r,i,true);
+  else if(d.view==='judge'&&okI)judge(r,i);
+  else if(d.view==='intro'&&okR)intro(r);
+  else if(d.view==='final')final();
+  else home();
+  renderScores();ctrl();requestAnimationFrame(loop);
+};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+
+}
+</script>
+</body>
+</html>
